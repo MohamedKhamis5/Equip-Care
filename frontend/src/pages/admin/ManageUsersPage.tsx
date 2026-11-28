@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Monitor, Pencil, Check } from 'lucide-react';
+import { Plus, Monitor, Pencil, Check, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import {
   Button,
@@ -15,6 +15,7 @@ import { Avatar, RolePill, StatusBadge } from '../../components/ui/Badges';
 import { DataTable, type TableColumn } from '../../components/ui/DataTable';
 import { FormField, SelectInput, TextInput } from '../../components/ui/FormFields';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type { UserRole } from '../../types';
 
@@ -49,6 +50,7 @@ const ROLE_CAPABILITIES: Record<UserRole, string[]> = {
 
 export function ManageUsersPage() {
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
   const { showToast } = useToast();
 
   const [search, setSearch] = useState('');
@@ -63,6 +65,10 @@ export function ManageUsersPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('User');
   const [newSpec, setNewSpec] = useState('');
+
+  // Delete confirmation modal
+  const [deleteTarget, setDeleteTarget] = useState<AdminUserRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -125,6 +131,25 @@ export function ManageUsersPage() {
       fetchUsers();
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Failed to add user', 'error');
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await api.delete<{ message: string }>(`/admin/users/${deleteTarget.id}`);
+      const remaining = users.filter((u) => u.id !== deleteTarget.id);
+      setUsers(remaining);
+      if (selectedId === deleteTarget.id) {
+        setSelectedId(remaining[0]?.id ?? null);
+      }
+      setDeleteTarget(null);
+      showToast(res.message || 'User deleted.');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete user', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -308,9 +333,47 @@ export function ManageUsersPage() {
             >
               {selectedUser.status === 'Active' ? 'Deactivate account' : 'Activate account'}
             </Button>
+
+            {selectedUser.id !== currentUser?.id && (
+              <Button
+                type="button"
+                variant="dangerOutline"
+                className="mt-2.5 w-full"
+                onClick={() => setDeleteTarget(selectedUser)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete user
+              </Button>
+            )}
           </Card>
         )}
       </div>
+
+      {/* Delete User Confirmation Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title="Delete user account"
+        subtitle={
+          deleteTarget
+            ? `Permanently delete ${deleteTarget.full_name} (${deleteTarget.email})?`
+            : undefined
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-[#52605E]">
+            This action cannot be undone. All devices, documents, and requests owned by this user will also be removed.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="dangerOutline" disabled={deleting} onClick={handleDeleteUser}>
+              {deleting ? 'Deleting...' : 'Confirm delete'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Add User Modal */}
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add new user" subtitle="Create an account and assign a role.">

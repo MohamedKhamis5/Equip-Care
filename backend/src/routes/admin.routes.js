@@ -157,6 +157,24 @@ router.patch('/users/:id', (req, res) => {
   return res.json({ user: updated, message: 'User account updated.' });
 });
 
+// DELETE /api/admin/users/:id (Permanently delete a user account on P18)
+router.delete('/users/:id', (req, res) => {
+  const targetId = Number(req.params.id);
+  if (targetId === req.user.id) {
+    return res.status(400).json({ error: 'You cannot delete your own active admin account.' });
+  }
+
+  const user = db.prepare('SELECT id, full_name FROM users WHERE id = ?').get(targetId);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+
+  db.prepare('UPDATE request_updates SET author_id = NULL WHERE author_id = ?').run(targetId);
+  db.prepare('UPDATE maintenance_history SET technician_id = NULL WHERE technician_id = ?').run(targetId);
+  db.prepare('UPDATE system_problems SET reported_by_id = NULL WHERE reported_by_id = ?').run(targetId);
+  db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
+
+  return res.json({ message: `Deleted ${user.full_name}.` });
+});
+
 // GET /api/admin/users/:id/devices (P19_SHOW USERS DEVICES)
 router.get('/users/:id/devices', (req, res) => {
   const user = db
