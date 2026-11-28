@@ -45,7 +45,7 @@ export function DataTable<T>({
   return (
     <div className="card-surface overflow-hidden">
       {(headerLeft || headerRight) && (
-        <div className="flex items-center justify-between border-b border-[#EAECE8] px-5 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAECE8] px-4 py-3 sm:px-5 text-xs">
           <div className="text-[#52605E]">{headerLeft}</div>
           <div className="text-[#7B8786]">{headerRight}</div>
         </div>
@@ -58,7 +58,7 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-5 py-3 font-medium ${
+                  className={`px-3.5 py-3 sm:px-5 font-medium whitespace-nowrap ${
                     col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                   } ${col.className || ''}`}
                 >
@@ -70,13 +70,13 @@ export function DataTable<T>({
           <tbody className="divide-y divide-[#F0F2EF] text-[13px]">
             {loading ? (
               <tr>
-                <td colSpan={columns.length} className="px-5 py-10 text-center text-xs text-[#7B8786]">
+                <td colSpan={columns.length} className="px-4 py-10 sm:px-5 text-center text-xs text-[#7B8786]">
                   Loading records...
                 </td>
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-5 py-10 text-center text-xs text-[#7B8786]">
+                <td colSpan={columns.length} className="px-4 py-10 sm:px-5 text-center text-xs text-[#7B8786]">
                   {emptyMessage}
                 </td>
               </tr>
@@ -98,7 +98,7 @@ export function DataTable<T>({
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-5 py-3.5 align-middle ${
+                        className={`px-3.5 py-3 sm:px-5 sm:py-3.5 align-middle ${
                           col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                         } ${col.className || ''}`}
                       >

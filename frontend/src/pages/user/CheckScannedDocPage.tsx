@@ -122,19 +122,19 @@ export function CheckScannedDocPage() {
             <p className="text-[13px] font-semibold text-[#172524]">{doc?.file_name || 'Document'}</p>
             <p className="text-[11px] text-[#7B8786]">Page 1 of 1</p>
           </div>
-          <div className="flex min-h-[420px] items-center justify-center bg-[#ECEEEB] p-6">
+          <div className="flex min-h-[280px] sm:min-h-[420px] items-center justify-center bg-[#ECEEEB] p-3 sm:p-6">
             {doc?.file_path ? (
               isImage ? (
                 <img
                   src={doc.file_path}
                   alt={doc.file_name}
-                  className="max-h-[400px] w-auto rounded-md bg-white shadow-sm"
+                  className="max-h-[300px] sm:max-h-[400px] w-auto max-w-full rounded-md bg-white shadow-sm"
                 />
               ) : (
                 <iframe
                   src={doc.file_path}
                   title={doc.file_name}
-                  className="h-[400px] w-full rounded-md bg-white shadow-sm"
+                  className="h-[300px] sm:h-[400px] w-full rounded-md bg-white shadow-sm"
                 />
               )
             ) : (

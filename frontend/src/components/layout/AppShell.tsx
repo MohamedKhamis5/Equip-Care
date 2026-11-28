@@ -264,8 +264,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <WatermarkShield />
 
         {/* Top Bar */}
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-[#EAECE8] bg-white px-5 lg:px-8">
-          <div className="flex items-center gap-3 flex-1">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-[#EAECE8] bg-white px-4 sm:px-5 lg:px-8">
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}

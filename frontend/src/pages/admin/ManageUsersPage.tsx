@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardHeader,
+  ConfirmModal,
   Modal,
   PageHeader,
   SearchInput,
@@ -280,7 +281,7 @@ export function ManageUsersPage() {
 
             <div className="mt-6 border-t border-[#F0F2EF] pt-5">
               <p className="mb-2 text-xs font-semibold text-[#172524]">Role</p>
-              <div className="grid grid-cols-3 rounded-xl border border-[#EAECE8] bg-[#F5F6F3] p-1 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 rounded-xl border border-[#EAECE8] bg-[#F5F6F3] p-1 text-center">
                 {(['User', 'Maintenance Staff', 'Admin'] as UserRole[]).map((r) => {
                   const active = selectedUser.role === r;
                   return (
@@ -350,30 +351,19 @@ export function ManageUsersPage() {
       </div>
 
       {/* Delete User Confirmation Modal */}
-      <Modal
+      <ConfirmModal
         open={Boolean(deleteTarget)}
-        onClose={() => !deleting && setDeleteTarget(null)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteUser}
         title="Delete user account"
         subtitle={
           deleteTarget
             ? `Permanently delete ${deleteTarget.full_name} (${deleteTarget.email})?`
             : undefined
         }
-      >
-        <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-[#52605E]">
-            This action cannot be undone. All devices, documents, and requests owned by this user will also be removed.
-          </p>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="dangerOutline" disabled={deleting} onClick={handleDeleteUser}>
-              {deleting ? 'Deleting...' : 'Confirm delete'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        description="This action cannot be undone. All devices, documents, and requests owned by this user will also be removed."
+        loading={deleting}
+      />
 
       {/* Add User Modal */}
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add new user" subtitle="Create an account and assign a role.">

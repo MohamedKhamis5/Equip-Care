@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import {
   Button,
   Card,
   CardHeader,
+  ConfirmModal,
   PageHeader,
   ProgressBar,
   SearchInput,
@@ -42,6 +43,8 @@ export function AssignTechnicianPage() {
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
   const [pickedTechId, setPickedTechId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<MaintenanceRequest | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadAll = useCallback(async () => {
     const qs = new URLSearchParams({
@@ -96,6 +99,22 @@ export function AssignTechnicianPage() {
       showToast(err instanceof Error ? err.message : 'Assignment failed', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteRequest = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await api.delete<{ message: string }>(`/requests/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      setSelectedRequestId(null);
+      await Promise.all([loadAll(), refreshSession()]);
+      showToast(res.message || 'Request deleted.');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete request', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -177,12 +196,12 @@ export function AssignTechnicianPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-2.5">
           <SearchInput
             value={search}
             onChange={setSearch}
             placeholder="Search requests.."
-            className="w-60"
+            className="w-full sm:w-60"
           />
           <SelectFilter
             value={priority}
@@ -286,9 +305,28 @@ export function AssignTechnicianPage() {
               <Check className="h-4 w-4" />
               {saving ? 'Assigning...' : 'Confirm change'}
             </Button>
+            <Button
+              type="button"
+              variant="dangerOutline"
+              className="mt-2.5 w-full"
+              onClick={() => setDeleteTarget(selectedRequest)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete request
+            </Button>
           </Card>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteRequest}
+        title="Delete repair request"
+        subtitle={deleteTarget ? `${deleteTarget.request_code} · ${deleteTarget.problem_title}` : undefined}
+        description="This request, along with its comments and attachments, will be permanently removed."
+        loading={deleting}
+      />
     </AppShell>
   );
 }

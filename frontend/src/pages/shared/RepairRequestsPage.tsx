@@ -1,16 +1,18 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Eye } from 'lucide-react';
+import { Plus, Eye, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
-import { Button, PageHeader, SearchInput, SelectFilter } from '../../components/ui/Primitives';
+import { Button, ConfirmModal, PageHeader, SearchInput, SelectFilter } from '../../components/ui/Primitives';
 import { Avatar, PriorityBadge, StatusBadge } from '../../components/ui/Badges';
 import { DataTable, type TableColumn } from '../../components/ui/DataTable';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type { MaintenanceRequest } from '../../types';
 
 export function RepairRequestsPage() {
-  const { user } = useAuth();
+  const { user, refreshSession } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -25,6 +27,8 @@ export function RepairRequestsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [technicians, setTechnicians] = useState<{ id: number; full_name: string }[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<MaintenanceRequest | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     api.get<{ technicians: { id: number; full_name: string }[] }>('/requests/filters').then((r) => setTechnicians(r.technicians)).catch(() => {});
@@ -55,6 +59,21 @@ export function RepairRequestsPage() {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  const handleDeleteRequest = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await api.delete<{ message: string }>(`/requests/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      showToast(res.message || 'Request deleted.');
+      await Promise.all([fetchRequests(), refreshSession()]);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete request', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const columns: TableColumn<MaintenanceRequest>[] = [
     {
@@ -105,17 +124,32 @@ export function RepairRequestsPage() {
       header: '',
       align: 'right',
       render: (r) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/requests/${r.id}`);
-          }}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7B8786] hover:text-[#087E78] cursor-pointer"
-        >
-          <Eye className="h-3.5 w-3.5" />
-          View details
-        </button>
+        <div className="inline-flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/requests/${r.id}`);
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7B8786] hover:text-[#087E78] cursor-pointer whitespace-nowrap"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            View details
+          </button>
+          {user?.role === 'Admin' && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDeleteTarget(r);
+              }}
+              className="rounded-md p-1 text-[#909B99] hover:bg-[#FEF2F2] hover:text-[#C93B32] cursor-pointer"
+              title="Delete request"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       ),
     },
   ];
@@ -194,6 +228,16 @@ export function RepairRequestsPage() {
           pageSize: 6,
           onPageChange: setPage,
         }}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteRequest}
+        title="Delete repair request"
+        subtitle={deleteTarget ? `${deleteTarget.request_code} · ${deleteTarget.problem_title}` : undefined}
+        description="This request, along with its comments and attachments, will be permanently removed."
+        loading={deleting}
       />
     </AppShell>
   );

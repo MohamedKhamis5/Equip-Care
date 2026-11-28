@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import {
   Button,
   Card,
   CardHeader,
+  ConfirmModal,
   Modal,
   PageHeader,
   SearchInput,
@@ -50,6 +51,8 @@ export function SystemProblemsPage() {
   const [description, setDescription] = useState('');
   const [newCategory, setNewCategory] = useState('Device');
   const [newPriority, setNewPriority] = useState<RequestPriority>('Medium');
+  const [deleteTarget, setDeleteTarget] = useState<SystemProblem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchProblems = useCallback(async () => {
     setLoading(true);
@@ -104,6 +107,22 @@ export function SystemProblemsPage() {
     }
   };
 
+  const handleDeleteProblem = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await api.delete<{ message: string }>(`/admin/system-problems/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      if (selectedId === deleteTarget.id) setSelectedId(null);
+      showToast(res.message || 'Problem deleted.');
+      fetchProblems();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete problem', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const columns: TableColumn<SystemProblem>[] = [
     {
       key: 'problem',
@@ -139,6 +158,25 @@ export function SystemProblemsPage() {
       key: 'source',
       header: 'Source',
       render: (p) => <span className="text-xs text-[#52605E]">{p.source}</span>,
+    },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      render: (p) =>
+        p.status === 'Fixed' || p.status === 'Closed' ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDeleteTarget(p);
+            }}
+            className="rounded-md p-1 text-[#909B99] hover:bg-[#FEF2F2] hover:text-[#C93B32] cursor-pointer"
+            title="Delete fixed problem"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        ) : null,
     },
   ];
 
@@ -208,7 +246,7 @@ export function SystemProblemsPage() {
 
         {/* Right Problem Details Inspector */}
         {selectedProblem && (
-          <Card className="p-6 lg:col-span-4">
+          <Card className="p-5 sm:p-6 lg:col-span-4">
             <CardHeader title="Problem details" subtitle={selectedProblem.problem_code} />
 
             <div className="mt-5">
@@ -222,7 +260,7 @@ export function SystemProblemsPage() {
                 {selectedProblem.description}
               </p>
 
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#F0F2EF] pt-4 text-xs">
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 border-t border-[#F0F2EF] pt-4 text-xs">
                 <div>
                   <p className="text-[11px] text-[#909B99]">Category</p>
                   <p className="mt-1 font-semibold text-[#172524]">{selectedProblem.category}</p>
@@ -251,10 +289,33 @@ export function SystemProblemsPage() {
                   Close
                 </Button>
               </div>
+
+              {(selectedProblem.status === 'Fixed' || selectedProblem.status === 'Closed') && (
+                <Button
+                  type="button"
+                  variant="dangerOutline"
+                  size="sm"
+                  className="mt-3 w-full"
+                  onClick={() => setDeleteTarget(selectedProblem)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete problem
+                </Button>
+              )}
             </div>
           </Card>
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteProblem}
+        title="Delete system problem"
+        subtitle={deleteTarget ? `${deleteTarget.problem_code} · ${deleteTarget.title}` : undefined}
+        description="This fixed problem will be permanently removed from the system problems log."
+        loading={deleting}
+      />
 
       {/* Add Problem Modal */}
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add system problem">
@@ -262,7 +323,7 @@ export function SystemProblemsPage() {
           <FormField label="Problem title" required>
             <TextInput required placeholder="Short summary of the bug" value={title} onChange={(e) => setTitle(e.target.value)} />
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label="Category">
               <SelectInput
                 value={newCategory}

@@ -163,7 +163,7 @@ export function RepairOrReplacePage() {
 
                 <Card className="p-6">
                   <CardHeader title="Repair or replace" subtitle="Cost over 3 years" />
-                  <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div
                       className={`rounded-xl border p-4 ${
                         current.recommendation.decision === 'Repair'
@@ -223,12 +223,12 @@ export function RepairOrReplacePage() {
                     <p className="py-4 text-xs text-[#7B8786]">No repairs logged yet for this device.</p>
                   ) : (
                     current.recentRepairs.map((r) => (
-                      <div key={r.id} className="flex items-center justify-between py-2.5 text-xs">
-                        <div className="flex items-center gap-5">
-                          <span className="w-24 text-[#7B8786]">{r.maintenance_date}</span>
+                      <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-5 min-w-0">
+                          <span className="sm:w-24 text-[#7B8786]">{r.maintenance_date}</span>
                           <span className="font-semibold text-[#172524]">{r.repair_done}</span>
                         </div>
-                        <span className="font-semibold text-[#172524]">${Number(r.repair_cost).toLocaleString()}</span>
+                        <span className="shrink-0 font-semibold text-[#172524]">${Number(r.repair_cost).toLocaleString()}</span>
                       </div>
                     ))
                   )}

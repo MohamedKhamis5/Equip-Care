@@ -111,7 +111,7 @@ export function AdminReportsPage() {
       <div className="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="p-6">
           <CardHeader title="Repair requests" subtitle="Each month" />
-          <div className="mt-6 flex h-44 items-end justify-between gap-4 px-3">
+          <div className="mt-6 flex h-44 items-end justify-between gap-2 sm:gap-4 px-1 sm:px-3">
             {(data?.monthlySeries || []).map((m) => {
               const hPct = Math.max(15, Math.round((m.count / maxCount) * 100));
               return (
@@ -130,7 +130,7 @@ export function AdminReportsPage() {
 
         <Card className="p-6">
           <CardHeader title="Repair costs" subtitle="Cost each month" />
-          <div className="mt-6 flex h-44 items-end justify-between gap-4 px-3">
+          <div className="mt-6 flex h-44 items-end justify-between gap-2 sm:gap-4 px-1 sm:px-3">
             {(data?.monthlySeries || []).map((m) => {
               const hPct = Math.max(15, Math.round((m.cost / maxCost) * 100));
               return (
@@ -191,12 +191,12 @@ export function AdminReportsPage() {
 
               <div className="mt-6 space-y-3.5 border-t border-[#F0F2EF] pt-5">
                 {data.priorityBreakdown.map((p) => (
-                  <div key={p.label} className="grid grid-cols-12 items-center gap-3 text-xs">
-                    <span className="col-span-2 text-[#52605E]">{p.label}</span>
-                    <div className="col-span-9">
+                  <div key={p.label} className="grid grid-cols-12 items-center gap-2 sm:gap-3 text-xs">
+                    <span className="col-span-3 sm:col-span-2 text-[#52605E]">{p.label}</span>
+                    <div className="col-span-7 sm:col-span-9">
                       <ProgressBar pct={p.pct} color={p.color} height="h-1.5" />
                     </div>
-                    <span className="col-span-1 text-right font-semibold text-[#172524]">{p.pct}%</span>
+                    <span className="col-span-2 sm:col-span-1 text-right font-semibold text-[#172524]">{p.pct}%</span>
                   </div>
                 ))}
               </div>
@@ -208,12 +208,12 @@ export function AdminReportsPage() {
           <CardHeader title="Most repaired devices" subtitle="Number of repairs" />
           <div className="mt-6 space-y-5">
             {(data?.mostRepaired || []).map((d) => (
-              <div key={d.id} className="grid grid-cols-12 items-center gap-3 text-xs">
-                <span className="col-span-3 truncate font-medium text-[#43504F]">{d.name}</span>
-                <div className="col-span-6">
+              <div key={d.id} className="grid grid-cols-12 items-center gap-2 sm:gap-3 text-xs">
+                <span className="col-span-4 sm:col-span-3 truncate font-medium text-[#43504F]">{d.name}</span>
+                <div className="col-span-4 sm:col-span-6">
                   <ProgressBar pct={(d.repairs / maxRepairs) * 100} color="#11958F" height="h-1.5" />
                 </div>
-                <span className="col-span-3 text-right font-semibold text-[#172524]">
+                <span className="col-span-4 sm:col-span-3 text-right font-semibold text-[#172524] whitespace-nowrap">
                   {d.repairs} · ${Number(d.totalCost).toLocaleString()}
                 </span>
               </div>

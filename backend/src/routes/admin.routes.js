@@ -335,6 +335,21 @@ router.patch('/system-problems/:id', (req, res) => {
   return res.json({ problem: updated, message: `Problem marked as ${status}.` });
 });
 
+// DELETE /api/admin/system-problems/:id (Only allowed once problem is Fixed or Closed)
+router.delete('/system-problems/:id', (req, res) => {
+  const prob = db.prepare('SELECT * FROM system_problems WHERE id = ?').get(req.params.id);
+  if (!prob) return res.status(404).json({ error: 'Problem not found.' });
+
+  if (prob.status !== 'Fixed' && prob.status !== 'Closed') {
+    return res.status(400).json({
+      error: 'Only fixed or closed problems can be deleted. Mark the problem as Fixed first.',
+    });
+  }
+
+  db.prepare('DELETE FROM system_problems WHERE id = ?').run(prob.id);
+  return res.json({ message: `Deleted ${prob.problem_code}.` });
+});
+
 function buildReportsPayload(range = '6m') {
   const devices = db.prepare('SELECT * FROM devices').all();
   const workingDevices = devices.filter((d) => d.status === 'Working').length;

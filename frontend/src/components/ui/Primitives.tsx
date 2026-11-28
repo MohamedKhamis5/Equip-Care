@@ -105,30 +105,48 @@ export interface StripStatItem {
 }
 
 export function SegmentedStatStrip({ items, layout = 'inline' }: { items: StripStatItem[]; layout?: 'inline' | 'stacked' }) {
+  const gridColsClass =
+    items.length >= 6
+      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+      : items.length === 5
+        ? 'grid-cols-2 lg:grid-cols-5'
+        : items.length === 4
+          ? 'grid-cols-2 md:grid-cols-4'
+          : items.length === 2
+            ? 'grid-cols-1 sm:grid-cols-2'
+            : 'grid-cols-1 sm:grid-cols-3';
+
   return (
     <Card className="mb-5 overflow-hidden">
-      <div className={`grid grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#EAECE8]`} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map((item) => (
-          <div key={item.label} className="px-5 py-4">
-            {layout === 'inline' ? (
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium text-[#7B8786]">{item.label}</p>
-                  {item.subtext && <p className="mt-1 text-[11px] text-[#909B99]">{item.subtext}</p>}
+      <div className={`grid gap-px bg-[#EAECE8] ${gridColsClass}`}>
+        {items.map((item, idx) => {
+          const spanLastOdd = items.length === 5 && idx === items.length - 1 ? 'col-span-2 lg:col-span-1' : '';
+          return (
+            <div key={item.label} className={`bg-white px-4 py-3.5 sm:px-5 sm:py-4 min-w-0 ${spanLastOdd}`}>
+              {layout === 'inline' ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-[#7B8786]">{item.label}</p>
+                    {item.subtext && <p className="mt-1 truncate text-[11px] text-[#909B99]">{item.subtext}</p>}
+                  </div>
+                  <span className="shrink-0 font-display text-[22px] sm:text-[24px] font-bold text-[#172524]">
+                    {item.value}
+                  </span>
                 </div>
-                <span className="font-display text-[24px] font-bold text-[#172524]">{item.value}</span>
-              </div>
-            ) : (
-              <div>
-                <p className="text-xs font-medium text-[#7B8786]">{item.label}</p>
-                <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                  {item.subtext && <span className="text-[11px] text-[#909B99]">{item.subtext}</span>}
-                  <span className="font-display text-[22px] font-bold text-[#172524]">{item.value}</span>
+              ) : (
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-[#7B8786]">{item.label}</p>
+                  <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                    {item.subtext && <span className="text-[11px] text-[#909B99]">{item.subtext}</span>}
+                    <span className="font-display text-[20px] sm:text-[22px] font-bold text-[#172524]">
+                      {item.value}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
+              )}
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
@@ -147,7 +165,7 @@ export function SegmentedControl<T extends string>({
   size?: 'sm' | 'md';
 }) {
   return (
-    <div className="inline-flex items-center rounded-xl border border-[#EAECE8] bg-[#F5F6F3] p-1">
+    <div className="inline-flex max-w-full overflow-x-auto items-center rounded-xl border border-[#EAECE8] bg-[#F5F6F3] p-1">
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -155,7 +173,7 @@ export function SegmentedControl<T extends string>({
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`cursor-pointer rounded-lg font-medium transition-all whitespace-nowrap ${
+            className={`cursor-pointer rounded-lg font-medium transition-all whitespace-nowrap shrink-0 ${
               size === 'sm' ? 'px-3 py-1 text-xs' : 'px-3.5 py-1.5 text-xs'
             } ${
               active
@@ -248,7 +266,7 @@ export function SelectFilter({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 rounded-lg border border-[#EAECE8] bg-white px-3 text-xs font-medium text-[#43504F] focus:border-[#11958F] focus:outline-none cursor-pointer"
+      className="h-9 w-full sm:w-auto rounded-lg border border-[#EAECE8] bg-white px-3 text-xs font-medium text-[#43504F] focus:border-[#11958F] focus:outline-none cursor-pointer"
     >
       <option value="">{placeholder}</option>
       {options.map((opt) => (
@@ -338,17 +356,17 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[1px]">
-      <div className={`w-full ${maxWidth} rounded-2xl border border-[#EAECE8] bg-white p-6 shadow-xl`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/35 p-4 backdrop-blur-[1px]">
+      <div className={`my-auto max-h-[90vh] overflow-y-auto w-full ${maxWidth} rounded-2xl border border-[#EAECE8] bg-white p-5 sm:p-6 shadow-xl`}>
         <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h3 className="font-display text-lg font-semibold text-[#172524]">{title}</h3>
             {subtitle && <p className="mt-0.5 text-xs text-[#7B8786]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#7B8786] hover:bg-[#F1F3F2] hover:text-[#172524] cursor-pointer"
+            className="shrink-0 rounded-lg p-1 text-[#7B8786] hover:bg-[#F1F3F2] hover:text-[#172524] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -356,5 +374,42 @@ export function Modal({
         {children}
       </div>
     </div>
+  );
+}
+
+// --- ConfirmModal ---
+export function ConfirmModal({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  subtitle,
+  description,
+  confirmLabel = 'Confirm delete',
+  loading = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  subtitle?: string;
+  description: string;
+  confirmLabel?: string;
+  loading?: boolean;
+}) {
+  return (
+    <Modal open={open} onClose={() => !loading && onClose()} title={title} subtitle={subtitle}>
+      <div className="space-y-4">
+        <p className="text-xs leading-relaxed text-[#52605E]">{description}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" disabled={loading} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" variant="dangerOutline" disabled={loading} onClick={onConfirm}>
+            {loading ? 'Deleting...' : confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

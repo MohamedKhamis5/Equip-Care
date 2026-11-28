@@ -119,7 +119,7 @@ export function DeviceDetailsPage() {
       <Card className="mb-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={device.status} />
               <CodeBadge code={device.device_code} />
             </div>
@@ -138,7 +138,7 @@ export function DeviceDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href={api.downloadUrl(`/devices/${device.id}/passport/pdf`)}
               target="_blank"
@@ -243,13 +243,13 @@ export function DeviceDetailsPage() {
               <p className="py-6 text-center text-xs text-[#7B8786]">No documents linked to this device.</p>
             ) : (
               documents.slice(0, 4).map((doc) => (
-                <div key={doc.id} className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F5F3] text-[#11958F]">
+                <div key={doc.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F1F5F3] text-[#11958F]">
                       {doc.doc_type === 'Warranty' ? <CheckCircle2 className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
                     </span>
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#172524]">{doc.file_name}</p>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-[#172524]">{doc.file_name}</p>
                       <p className="text-[11px] text-[#909B99]">
                         PDF · {doc.file_size_label}
                       </p>
@@ -289,7 +289,7 @@ export function DeviceDetailsPage() {
               history.slice(0, 3).map((item) => {
                 const { month, day } = formatMonthDay(item.maintenance_date);
                 return (
-                  <div key={item.id} className="flex items-center justify-between gap-3 py-3">
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="flex items-center gap-4">
                       <div className="w-10 text-[10px] font-semibold uppercase leading-tight text-[#909B99]">
                         <div>{month}</div>

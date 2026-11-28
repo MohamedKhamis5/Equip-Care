@@ -259,7 +259,7 @@ export function DocumentsPage() {
       >
         {previewDoc && (
           <div className="space-y-4">
-            <div className="h-[380px] w-full overflow-hidden rounded-xl border border-[#EAECE8] bg-[#F7F8F5]">
+            <div className="h-[60vh] max-h-[420px] w-full overflow-hidden rounded-xl border border-[#EAECE8] bg-[#F7F8F5]">
               {previewDoc.mime_type?.startsWith('image/') ? (
                 <img src={previewDoc.file_path} alt={previewDoc.file_name} className="h-full w-full object-contain" />
               ) : (

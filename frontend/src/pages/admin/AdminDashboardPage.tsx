@@ -94,7 +94,7 @@ export function AdminDashboardPage() {
           </div>
 
           {/* 2x2 Legend */}
-          <div className="mt-6 grid grid-cols-2 gap-x-10 gap-y-3 text-xs">
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
             {(data?.requestProgress.segments || []).map((seg) => (
               <div key={seg.label} className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-[#52605E]">
@@ -127,12 +127,12 @@ export function AdminDashboardPage() {
               const pct = Math.min(100, (tech.openCount / tech.capacity) * 100);
               const overloaded = tech.openCount >= 6;
               return (
-                <div key={tech.id} className="grid grid-cols-12 items-center gap-3 text-xs">
-                  <span className="col-span-4 truncate font-medium text-[#43504F]">{tech.fullName}</span>
-                  <div className="col-span-6">
+                <div key={tech.id} className="grid grid-cols-12 items-center gap-2 sm:gap-3 text-xs">
+                  <span className="col-span-5 sm:col-span-4 truncate font-medium text-[#43504F]">{tech.fullName}</span>
+                  <div className="col-span-5 sm:col-span-6">
                     <ProgressBar pct={pct} color={overloaded ? '#E59A24' : '#11958F'} height="h-1.5" />
                   </div>
-                  <span className="col-span-2 text-right font-semibold text-[#172524]">
+                  <span className="col-span-2 text-right font-semibold text-[#172524] whitespace-nowrap">
                     {tech.openCount}/{tech.capacity}
                   </span>
                 </div>
@@ -166,13 +166,13 @@ export function AdminDashboardPage() {
                 <div
                   key={req.id}
                   onClick={() => navigate(`/admin/assign?requestId=${req.id}`)}
-                  className="flex items-center justify-between gap-4 py-3 hover:bg-[#FAFBF9] cursor-pointer rounded-lg px-2"
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-[#FAFBF9] cursor-pointer rounded-lg px-2"
                 >
-                  <div className="flex items-center gap-5">
-                    <span className="text-xs font-medium text-[#7B8786]">{req.request_code}</span>
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#172524]">{req.problem_title}</p>
-                      <p className="text-[11px] text-[#909B99]">{req.device_name}</p>
+                  <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+                    <span className="shrink-0 text-xs font-medium text-[#7B8786]">{req.request_code}</span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-[#172524]">{req.problem_title}</p>
+                      <p className="truncate text-[11px] text-[#909B99]">{req.device_name}</p>
                     </div>
                   </div>
                   <PriorityBadge priority={req.priority} />

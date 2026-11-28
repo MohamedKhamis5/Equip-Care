@@ -27,7 +27,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
 
       {/* Center White Card */}
       <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-6">
-        <div className="auth-card-shadow w-full max-w-[469px] rounded-[22px] bg-white/[0.97] px-8 py-9 sm:px-10">
+        <div className="auth-card-shadow w-full max-w-[469px] rounded-[22px] bg-white/[0.97] px-5 py-7 sm:px-10 sm:py-9">
           {children}
         </div>
       </main>

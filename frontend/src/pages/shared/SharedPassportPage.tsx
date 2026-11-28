@@ -31,7 +31,7 @@ export function SharedPassportPage() {
   return (
     <div className="min-h-screen bg-[#F7F8F5] px-4 py-8">
       <div className="mx-auto max-w-3xl space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <BrandLogo size="md" />
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F5F3] px-3 py-1 text-xs font-semibold text-[#087E78]">
             <ShieldCheck className="h-3.5 w-3.5" /> Verified Device Passport

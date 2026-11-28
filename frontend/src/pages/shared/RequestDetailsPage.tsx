@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Check, Pencil, FileText, Download } from 'lucide-react';
+import { Check, Pencil, FileText, Download, Trash2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
-import { Button, Card, CardHeader, Modal, PageHeader, SegmentedControl } from '../../components/ui/Primitives';
+import { Button, Card, CardHeader, ConfirmModal, Modal, PageHeader, SegmentedControl } from '../../components/ui/Primitives';
 import { Avatar, PriorityBadge, StatusBadge } from '../../components/ui/Badges';
 import { FormField, TextArea, TextInput } from '../../components/ui/FormFields';
 import { api } from '../../services/api';
@@ -25,6 +25,8 @@ export function RequestDetailsPage() {
   const [data, setData] = useState<RequestDetailsPayload | null>(null);
   const [commentOpen, setCommentOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Maintenance Staff Repair Update form state (P16)
   const [staffStatus, setStaffStatus] = useState<'Assigned' | 'In progress' | 'Completed'>('In progress');
@@ -97,6 +99,21 @@ export function RequestDetailsPage() {
       showToast(err instanceof Error ? err.message : 'Failed to save update', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteRequest = async () => {
+    if (!id) return;
+    setDeleting(true);
+    try {
+      const res = await api.delete<{ message: string }>(`/requests/${id}`);
+      await refreshSession();
+      showToast(res.message || 'Request deleted.');
+      navigate('/requests');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete request', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -179,12 +196,12 @@ export function RequestDetailsPage() {
                       key={att.id}
                       className="flex items-center justify-between rounded-xl border border-[#EAECE8] px-3.5 py-2.5"
                     >
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F5F3] text-[#11958F]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F5F3] text-[#11958F]">
                           <FileText className="h-4 w-4" />
                         </span>
-                        <div>
-                          <p className="text-xs font-semibold text-[#172524]">{att.file_name}</p>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[#172524]">{att.file_name}</p>
                           <p className="text-[11px] text-[#909B99]">{att.file_size_label}</p>
                         </div>
                       </div>
@@ -328,6 +345,12 @@ export function RequestDetailsPage() {
               <Pencil className="h-3.5 w-3.5" />
               Add comment
             </Button>
+            {user?.role === 'Admin' && (
+              <Button variant="dangerOutline" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete request
+              </Button>
+            )}
           </>
         }
       />
@@ -448,12 +471,12 @@ export function RequestDetailsPage() {
                     key={att.id}
                     className="flex items-center justify-between rounded-xl border border-[#EAECE8] px-3.5 py-2.5"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F5F3] text-[#11958F]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F5F3] text-[#11958F]">
                         <FileText className="h-4 w-4" />
                       </span>
-                      <div>
-                        <p className="text-xs font-semibold text-[#172524]">{att.file_name}</p>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#172524]">{att.file_name}</p>
                         <p className="text-[11px] text-[#909B99]">{att.file_size_label}</p>
                       </div>
                     </div>
@@ -515,6 +538,15 @@ export function RequestDetailsPage() {
           </div>
         </form>
       </Modal>
+      <ConfirmModal
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDeleteRequest}
+        title="Delete repair request"
+        subtitle={`${req.request_code} · ${req.problem_title}`}
+        description="This request, along with its comments and attachments, will be permanently removed."
+        loading={deleting}
+      />
     </AppShell>
   );
 }

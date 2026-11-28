@@ -36,17 +36,17 @@ export function UserDevicesPage() {
 
       {data && (
         <>
-          <Card className="mb-5 flex items-center justify-between px-6 py-4">
-            <div className="flex items-center gap-3.5">
+          <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3.5 min-w-0">
               <Avatar name={data.user.full_name} size="md" />
-              <div>
-                <p className="text-sm font-bold text-[#172524]">{data.user.full_name}</p>
-                <p className="text-xs text-[#7B8786]">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[#172524]">{data.user.full_name}</p>
+                <p className="truncate text-xs text-[#7B8786]">
                   {data.user.email} · {data.user.role}
                 </p>
               </div>
             </div>
-            <span className="rounded-lg bg-[#F1F3F2] px-3 py-1 text-xs font-semibold text-[#52605E]">
+            <span className="shrink-0 rounded-lg bg-[#F1F3F2] px-3 py-1 text-xs font-semibold text-[#52605E]">
               {data.devices.length} device{data.devices.length === 1 ? '' : 's'}
             </span>
           </Card>
@@ -76,7 +76,7 @@ export function UserDevicesPage() {
                       <StatusBadge status={dev.status} />
                     </div>
 
-                    <div className="mt-5 grid grid-cols-3 gap-3 text-xs">
+                    <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                       <div>
                         <p className="text-[11px] text-[#909B99]">Category</p>
                         <p className="mt-1 font-semibold text-[#172524]">{dev.category}</p>

@@ -392,4 +392,23 @@ router.patch('/:id/staff-update', authenticate, authorizeRoles('Maintenance Staf
   return res.json({ request: updated, updates, message: nextStatus === 'Completed' ? 'Request completed and saved to repair history.' : 'Repair update saved.' });
 });
 
+// DELETE /api/requests/:id (Admin permanently deletes a maintenance request)
+router.delete('/:id', authenticate, authorizeRoles('Admin'), (req, res) => {
+  const row = db.prepare('SELECT * FROM maintenance_requests WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Maintenance request not found.' });
+
+  db.prepare('DELETE FROM maintenance_requests WHERE id = ?').run(row.id);
+
+  const remainingOpen = db
+    .prepare("SELECT COUNT(*) as c FROM maintenance_requests WHERE device_id = ? AND status NOT IN ('Completed', 'Closed')")
+    .get(row.device_id).c;
+  if (remainingOpen === 0) {
+    db.prepare(
+      "UPDATE devices SET status = 'Working', updated_at = datetime('now') WHERE id = ? AND status IN ('Needs repair', 'Under repair')"
+    ).run(row.device_id);
+  }
+
+  return res.json({ message: `Deleted request ${row.request_code}.` });
+});
+
 export default router;

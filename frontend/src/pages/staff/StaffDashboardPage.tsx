@@ -161,7 +161,7 @@ export function StaffDashboardPage() {
 
       {/* Filter Row */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-2.5">
           <SearchInput
             value={search}
             onChange={(v) => {
@@ -169,7 +169,7 @@ export function StaffDashboardPage() {
               setPage(1);
             }}
             placeholder="Search requests.."
-            className="w-56"
+            className="w-full sm:w-56"
           />
           <SelectFilter
             value={location}

@@ -140,7 +140,7 @@ export function RepairHistoryPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <StatusBadge status={selected.status} />
             <select
               value={String(selected.id)}
@@ -150,7 +150,7 @@ export function RepairHistoryPage() {
                 setSearchParams({ deviceId: nextId });
                 setPage(1);
               }}
-              className="h-8 rounded-lg border border-[#EAECE8] bg-white px-3 text-xs font-medium text-[#172524] focus:border-[#11958F] focus:outline-none cursor-pointer"
+              className="h-8 max-w-full rounded-lg border border-[#EAECE8] bg-white px-3 text-xs font-medium text-[#172524] focus:border-[#11958F] focus:outline-none cursor-pointer"
             >
               {(data?.devices || []).map((d) => (
                 <option key={d.id} value={d.id}>

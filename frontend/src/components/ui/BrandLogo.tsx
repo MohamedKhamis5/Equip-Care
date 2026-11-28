@@ -36,8 +36,8 @@ export function BrandLogo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
 
 export function WatermarkShield() {
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center pl-56 pt-12 overflow-hidden">
-      <svg viewBox="0 0 240 260" fill="none" className="w-[460px] h-[460px] opacity-[0.045]" aria-hidden="true">
+    <div className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center lg:pl-56 pt-12 overflow-hidden">
+      <svg viewBox="0 0 240 260" fill="none" className="w-[300px] h-[300px] sm:w-[460px] sm:h-[460px] opacity-[0.045]" aria-hidden="true">
         <path
           d="M120 12L26 50V118C26 182 66 236 120 250C174 236 214 182 214 118V50L120 12Z"
           stroke="#172524"
