@@ -11,6 +11,13 @@ function isPlaceholder(value = '') {
   );
 }
 
+function getWebhookConfig() {
+  const url = (process.env.EMAIL_WEBHOOK_URL || '').trim();
+  const secret = (process.env.EMAIL_WEBHOOK_SECRET || '').trim();
+  if (isPlaceholder(url) || !/^https?:\/\//i.test(url)) return null;
+  return { url, secret };
+}
+
 function getBrevoConfig() {
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
   const senderEmail = (
@@ -90,6 +97,7 @@ function getSmtpConfig() {
 }
 
 export function isEmailConfigured() {
+  if (getWebhookConfig()) return true;
   const brevo = getBrevoConfig();
   if (brevo && !isPlaceholder(brevo.senderEmail)) return true;
   if (getResendConfig()) return true;
@@ -161,6 +169,50 @@ function buildOtpEmailContent({ fullName = 'there', otpCode, purpose = 'verify' 
   `;
 
   return { subject, text, html };
+}
+
+async function sendViaWebhook({ cfg, to, subject, text, html }) {
+  const resp = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    redirect: 'follow',
+    body: JSON.stringify({
+      secret: cfg.secret,
+      to,
+      subject,
+      text,
+      html,
+    }),
+  });
+
+  const rawBody = await resp.text();
+  if (!resp.ok) {
+    const err = new Error(`Failed to send verification email via webhook: HTTP ${resp.status}`);
+    err.status = 502;
+    throw err;
+  }
+
+  const contentType = resp.headers.get('content-type') || '';
+  if (contentType.includes('text/html') || rawBody.trim().startsWith('<!DOCTYPE') || rawBody.trim().startsWith('<html')) {
+    const err = new Error(
+      'Email script returned an HTML login page. In Google Apps Script Deploy settings, set "Who has access" to "Anyone".'
+    );
+    err.status = 502;
+    throw err;
+  }
+
+  try {
+    const parsed = JSON.parse(rawBody);
+    if (parsed && parsed.ok === false) {
+      const err = new Error(parsed.error || 'Email webhook rejected the request.');
+      err.status = 502;
+      throw err;
+    }
+    return parsed;
+  } catch (err) {
+    if (err.status) throw err;
+    return { ok: true, rawBody };
+  }
 }
 
 async function sendViaBrevo({ cfg, to, fullName, subject, text, html }) {
@@ -287,6 +339,11 @@ async function sendViaSmtp({ cfg, to, subject, text, html }) {
  */
 export async function sendOtpEmail({ to, fullName = 'there', otpCode, purpose = 'verify' }) {
   const { subject, text, html } = buildOtpEmailContent({ fullName, otpCode, purpose });
+
+  const webhookCfg = getWebhookConfig();
+  if (webhookCfg) {
+    return sendViaWebhook({ cfg: webhookCfg, to, subject, text, html });
+  }
 
   const brevoCfg = getBrevoConfig();
   if (brevoCfg) {
