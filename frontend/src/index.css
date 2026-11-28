@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ec-teal: #11958f;
+    --ec-teal-hover: #0d7f7a;
+    --ec-teal-dark: #087e78;
+    --ec-mint-tint: #e8f5f3;
+    --ec-canvas: #f7f8f5;
+    --ec-border: #eaece8;
+    --ec-ink: #172524;
+    --ec-muted: #7b8786;
+  }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #f7f8f5;
+    color: #172524;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Manrope', 'DM Sans', sans-serif;
+  }
+}
+
+.auth-card-shadow {
+  box-shadow: 0px 10px 28px rgba(42, 88, 85, 0.14);
+}
+
+.card-surface {
+  background-color: #ffffff;
+  border: 1px solid #eaece8;
+  border-radius: 14px;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d5dbd8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b5bfbc;
+}
