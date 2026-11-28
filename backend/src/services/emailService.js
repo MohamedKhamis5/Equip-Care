@@ -11,6 +11,29 @@ function isPlaceholder(value = '') {
   );
 }
 
+function getBrevoConfig() {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (
+    process.env.BREVO_SENDER_EMAIL ||
+    process.env.SMTP_USER ||
+    process.env.EMAIL_USER ||
+    process.env.GMAIL_USER ||
+    ''
+  ).trim();
+  const senderName = (process.env.BREVO_SENDER_NAME || 'EquipCare').trim();
+
+  if (isPlaceholder(apiKey)) return null;
+  return { apiKey, senderEmail, senderName };
+}
+
+function getResendConfig() {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const from = (process.env.RESEND_FROM || process.env.SMTP_FROM || 'EquipCare <onboarding@resend.dev>').trim();
+
+  if (isPlaceholder(apiKey)) return null;
+  return { apiKey, from };
+}
+
 function getSmtpConfig() {
   const user = (process.env.SMTP_USER || process.env.EMAIL_USER || process.env.GMAIL_USER || '').trim();
   const rawPass = (process.env.SMTP_PASS || process.env.EMAIL_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
@@ -67,6 +90,9 @@ function getSmtpConfig() {
 }
 
 export function isEmailConfigured() {
+  const brevo = getBrevoConfig();
+  if (brevo && !isPlaceholder(brevo.senderEmail)) return true;
+  if (getResendConfig()) return true;
   return Boolean(getSmtpConfig());
 }
 
@@ -79,20 +105,7 @@ function escapeHtml(value = '') {
     .replaceAll("'", '&#39;');
 }
 
-/**
- * Sends a 6-digit OTP verification or password reset email to the recipient inbox.
- * Throws an error with `.status` when SMTP is unconfigured or delivery fails.
- */
-export async function sendOtpEmail({ to, fullName = 'there', otpCode, purpose = 'verify' }) {
-  const cfg = getSmtpConfig();
-  if (!cfg) {
-    const err = new Error(
-      'Email service is not configured yet. Set SMTP_USER and SMTP_PASS in backend/.env to deliver OTP codes.'
-    );
-    err.status = 503;
-    throw err;
-  }
-
+function buildOtpEmailContent({ fullName = 'there', otpCode, purpose = 'verify' }) {
   const isReset = purpose === 'reset';
   const subject = isReset
     ? `EquipCare — Password reset code: ${otpCode}`
@@ -147,12 +160,90 @@ export async function sendOtpEmail({ to, fullName = 'there', otpCode, purpose = 
     </div>
   `;
 
+  return { subject, text, html };
+}
+
+async function sendViaBrevo({ cfg, to, fullName, subject, text, html }) {
+  if (isPlaceholder(cfg.senderEmail)) {
+    const err = new Error('Set BREVO_SENDER_EMAIL (your verified sender email in Brevo) alongside BREVO_API_KEY.');
+    err.status = 503;
+    throw err;
+  }
+
+  const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': cfg.apiKey,
+    },
+    body: JSON.stringify({
+      sender: { name: cfg.senderName, email: cfg.senderEmail },
+      to: [{ email: to, name: fullName || to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+  });
+
+  if (!resp.ok) {
+    let details = `HTTP ${resp.status}`;
+    try {
+      const payload = await resp.json();
+      details = payload?.message || payload?.code || details;
+    } catch {
+      // ignore non-JSON body
+    }
+    const err = new Error(`Failed to send verification email via Brevo: ${details}`);
+    err.status = 502;
+    throw err;
+  }
+
+  return resp.json();
+}
+
+async function sendViaResend({ cfg, to, subject, text, html }) {
+  const resp = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${cfg.apiKey}`,
+    },
+    body: JSON.stringify({
+      from: cfg.from,
+      to: [to],
+      subject,
+      text,
+      html,
+    }),
+  });
+
+  if (!resp.ok) {
+    let details = `HTTP ${resp.status}`;
+    try {
+      const payload = await resp.json();
+      details = payload?.message || payload?.error || details;
+    } catch {
+      // ignore non-JSON body
+    }
+    const err = new Error(`Failed to send verification email via Resend: ${details}`);
+    err.status = 502;
+    throw err;
+  }
+
+  return resp.json();
+}
+
+async function sendViaSmtp({ cfg, to, subject, text, html }) {
   try {
     const transporter = nodemailer.createTransport({
       host: cfg.host,
       port: cfg.port,
       secure: cfg.secure,
       auth: cfg.auth,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 10000,
     });
 
     const info = await transporter.sendMail({
@@ -173,12 +264,48 @@ export async function sendOtpEmail({ to, fullName = 'there', otpCode, purpose = 
   } catch (err) {
     if (err.status) throw err;
     console.error('SMTP email error:', err.message);
+    const isTimeout =
+      err.code === 'ETIMEDOUT' ||
+      err.code === 'ESOCKET' ||
+      /timeout/i.test(err.message || '');
     const wrapped = new Error(
       err.code === 'EAUTH'
-        ? 'Email authentication failed. Check SMTP_USER and SMTP_PASS (Gmail App Password) in backend/.env.'
-        : `Failed to send verification email: ${err.message}`
+        ? 'Email authentication failed. Check SMTP_USER and SMTP_PASS.'
+        : isTimeout
+          ? 'SMTP connection timed out (Railway blocks outbound SMTP ports 465/587 on Free/Trial plans). Add BREVO_API_KEY and BREVO_SENDER_EMAIL in Railway Variables to send via HTTPS.'
+          : `Failed to send verification email: ${err.message}`
     );
     wrapped.status = 502;
     throw wrapped;
   }
+}
+
+/**
+ * Sends a 6-digit OTP verification or password reset email.
+ * Prefers HTTPS email APIs (Brevo / Resend on port 443, compatible with Railway Free/Trial/Hobby)
+ * and falls back to SMTP (Nodemailer) when configured.
+ */
+export async function sendOtpEmail({ to, fullName = 'there', otpCode, purpose = 'verify' }) {
+  const { subject, text, html } = buildOtpEmailContent({ fullName, otpCode, purpose });
+
+  const brevoCfg = getBrevoConfig();
+  if (brevoCfg) {
+    return sendViaBrevo({ cfg: brevoCfg, to, fullName, subject, text, html });
+  }
+
+  const resendCfg = getResendConfig();
+  if (resendCfg) {
+    return sendViaResend({ cfg: resendCfg, to, subject, text, html });
+  }
+
+  const smtpCfg = getSmtpConfig();
+  if (smtpCfg) {
+    return sendViaSmtp({ cfg: smtpCfg, to, subject, text, html });
+  }
+
+  const err = new Error(
+    'Email service is not configured yet. Set BREVO_API_KEY + BREVO_SENDER_EMAIL (recommended for Railway) or SMTP_USER + SMTP_PASS.'
+  );
+  err.status = 503;
+  throw err;
 }
